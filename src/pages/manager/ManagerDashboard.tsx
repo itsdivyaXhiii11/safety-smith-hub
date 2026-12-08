@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Users, AlertTriangle, CheckCircle2, LogOut, AlertCircle } from "lucide-react";
+import { Users, AlertTriangle, CheckCircle2, LogOut, AlertCircle, BarChart3, Phone, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface Profile {
   full_name: string;
@@ -160,13 +161,13 @@ const ManagerDashboard = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "resolved":
-        return "success";
+        return "success" as any;
       case "in_progress":
-        return "warning";
+        return "warning" as any;
       case "pending":
-        return "secondary";
+        return "secondary" as any;
       default:
-        return "secondary";
+        return "secondary" as any;
     }
   };
 
@@ -181,9 +182,43 @@ const ManagerDashboard = () => {
               {profile?.full_name} • {profile?.employee_id}
             </p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap gap-3 mb-6">
+          <Button
+            variant="secondary"
+            onClick={() => navigate("/manager/reports")}
+          >
+            <AlertTriangle className="mr-2 h-4 w-4" />
+            View All Reports
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => navigate("/manager/sos")}
+            className="relative"
+          >
+            <Phone className="mr-2 h-4 w-4" />
+            SOS Alerts
+            {stats.activeSOSAlerts > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold bg-white text-destructive rounded-full">
+                {stats.activeSOSAlerts}
+              </span>
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/manager/analytics")}
+          >
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Analytics
           </Button>
         </div>
 
@@ -277,8 +312,8 @@ const ManagerDashboard = () => {
                     </div>
                     <div className="flex justify-between items-center text-sm text-muted-foreground">
                       <span>{report.profiles?.full_name || "Unknown"}</span>
-                      <Badge variant={getStatusColor(report.status) as any}>
-                        {report.status}
+                      <Badge variant={getStatusColor(report.status)}>
+                        {report.status.replace("_", " ")}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">

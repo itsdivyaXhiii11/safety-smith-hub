@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertCircle, CheckCircle2, Video, FileWarning, LogOut, Phone } from "lucide-react";
+import { AlertCircle, CheckCircle2, Video, FileWarning, LogOut, Phone, MapPin, Sun, Moon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface Profile {
   full_name: string;
@@ -20,12 +21,27 @@ interface ChecklistItem {
   task_category: string;
 }
 
+const safetyTips = [
+  "Always wear your PPE before entering the work area",
+  "Check ventilation readings every hour",
+  "Never work alone in confined spaces",
+  "Report any unusual smell or sound immediately",
+  "Keep emergency exits clear at all times",
+  "Test your communication device before starting shift",
+  "Stay hydrated - take regular breaks in cool areas",
+  "Know the location of the nearest emergency station",
+];
+
 const WorkerDashboard = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const [completedItems, setCompletedItems] = useState<string[]>([]);
   const [todayCompletion, setTodayCompletion] = useState<any>(null);
+  const [tipOfTheDay] = useState(() => 
+    safetyTips[Math.floor(Math.random() * safetyTips.length)]
+  );
+  const [sendingSOS, setSendingSOS] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -115,20 +131,50 @@ const WorkerDashboard = () => {
   };
 
   const handleEmergencySOS = async () => {
+    setSendingSOS(true);
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) {
+      setSendingSOS(false);
+      return;
+    }
 
-    const { error } = await supabase.from("emergency_sos").insert({
-      user_id: session.user.id,
-      location_description: "Emergency from worker dashboard",
-    });
+    try {
+      // Try to get current location
+      let latitude = null;
+      let longitude = null;
+      let locationDescription = "Emergency from worker dashboard";
 
-    if (error) {
-      toast.error("Failed to send SOS");
-    } else {
+      try {
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            timeout: 5000,
+            enableHighAccuracy: true,
+          });
+        });
+        latitude = position.coords.latitude;
+        longitude = position.coords.longitude;
+        locationDescription = `Worker emergency at ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+      } catch (geoError) {
+        // Geolocation failed, use department location
+        locationDescription = `Emergency - ${profile?.department || "Unknown location"}`;
+      }
+
+      const { error } = await supabase.from("emergency_sos").insert({
+        user_id: session.user.id,
+        location_description: locationDescription,
+        latitude,
+        longitude,
+      });
+
+      if (error) throw error;
+
       toast.error("🚨 EMERGENCY SOS SENT! Help is on the way.", {
         duration: 10000,
       });
+    } catch (error: any) {
+      toast.error("Failed to send SOS");
+    } finally {
+      setSendingSOS(false);
     }
   };
 
@@ -147,10 +193,21 @@ const WorkerDashboard = () => {
               {profile?.employee_id} • {profile?.department}
             </p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
+        </div>
+
+        {/* Safety Tip Banner */}
+        <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
+          <p className="text-sm font-medium text-primary flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" />
+            Safety Tip: {tipOfTheDay}
+          </p>
         </div>
 
         {/* Emergency SOS Button */}
@@ -159,9 +216,10 @@ const WorkerDashboard = () => {
           size="lg"
           className="w-full md:w-auto"
           onClick={handleEmergencySOS}
+          disabled={sendingSOS}
         >
           <Phone className="mr-2 h-5 w-5" />
-          EMERGENCY SOS
+          {sendingSOS ? "SENDING SOS..." : "EMERGENCY SOS"}
         </Button>
       </div>
 
@@ -212,13 +270,16 @@ const WorkerDashboard = () => {
 
         {/* Quick Actions */}
         <div className="space-y-6">
-          {/* Safety Video */}
+          {/* Safety Videos */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Video className="h-5 w-5" />
-                Safety Video of the Day
+                Safety Video Library
               </CardTitle>
+              <CardDescription>
+                Watch training videos and earn certificates
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <Button
@@ -226,7 +287,8 @@ const WorkerDashboard = () => {
                 className="w-full"
                 onClick={() => navigate("/worker/videos")}
               >
-                Watch Safety Videos
+                <Video className="mr-2 h-4 w-4" />
+                Browse Safety Videos
               </Button>
             </CardContent>
           </Card>
@@ -239,7 +301,7 @@ const WorkerDashboard = () => {
                 Report a Hazard
               </CardTitle>
               <CardDescription>
-                See something unsafe? Report it immediately
+                See something unsafe? Report it immediately with photos & voice notes
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -248,6 +310,7 @@ const WorkerDashboard = () => {
                 className="w-full"
                 onClick={() => navigate("/worker/report-hazard")}
               >
+                <FileWarning className="mr-2 h-4 w-4" />
                 Report Hazard
               </Button>
             </CardContent>
