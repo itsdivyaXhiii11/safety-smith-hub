@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
+import { RequireAuth } from "@/components/guards";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
@@ -30,14 +31,14 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/worker/dashboard" element={<WorkerDashboard />} />
-            <Route path="/worker/report-hazard" element={<ReportHazard />} />
-            <Route path="/worker/videos" element={<SafetyVideos />} />
-            <Route path="/manager/dashboard" element={<ManagerDashboard />} />
-            <Route path="/manager/reports" element={<ReportsList />} />
-            <Route path="/manager/reports/:id" element={<ReportDetail />} />
-            <Route path="/manager/sos" element={<SOSAlerts />} />
-            <Route path="/manager/analytics" element={<Analytics />} />
+            <Route path="/worker/dashboard" element={<RequireAuth allow={["worker"]}><WorkerDashboard /></RequireAuth>} />
+            <Route path="/worker/report-hazard" element={<RequireAuth allow={["worker"]}><ReportHazard /></RequireAuth>} />
+            <Route path="/worker/videos" element={<RequireAuth allow={["worker"]}><SafetyVideos /></RequireAuth>} />
+            <Route path="/manager/dashboard" element={<RequireAuth allow={["manager"]}><ManagerDashboard /></RequireAuth>} />
+            <Route path="/manager/reports" element={<RequireAuth allow={["manager"]}><ReportsList /></RequireAuth>} />
+            <Route path="/manager/reports/:id" element={<RequireAuth allow={["manager"]}><ReportDetail /></RequireAuth>} />
+            <Route path="/manager/sos" element={<RequireAuth allow={["manager"]}><SOSAlerts /></RequireAuth>} />
+            <Route path="/manager/analytics" element={<RequireAuth allow={["manager"]}><Analytics /></RequireAuth>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

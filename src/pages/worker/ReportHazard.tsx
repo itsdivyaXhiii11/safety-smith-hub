@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, MapPin, Mic, MicOff, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Camera, MapPin, Mic, MicOff, X, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { triageHazard } from "@/lib/ai-triage";
 import { Badge } from "@/components/ui/badge";
 
 const ReportHazard = () => {
@@ -32,6 +33,11 @@ const ReportHazard = () => {
     severity: "medium" as "low" | "medium" | "high" | "critical",
     location_description: "",
   });
+
+  const triage = useMemo(
+    () => triageHazard(formData.title, formData.description),
+    [formData.title, formData.description]
+  );
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -278,6 +284,53 @@ const ReportHazard = () => {
                   rows={5}
                 />
               </div>
+
+              {triage && (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      <span className="text-sm font-semibold">AI Hazard Triage</span>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      {triage.confidence}% confidence
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Category: {triage.category}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">Suggested severity:</span>
+                    <Badge
+                      className="uppercase"
+                      variant={triage.suggestedSeverity === "critical" ? "destructive" : "secondary"}
+                    >
+                      {triage.suggestedSeverity}
+                    </Badge>
+                    {triage.suggestedSeverity !== formData.severity && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFormData({ ...formData, severity: triage.suggestedSeverity })}
+                      >
+                        <Wand2 className="mr-1 h-3 w-3" /> Apply suggestion
+                      </Button>
+                    )}
+                  </div>
+                  <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
+                    {triage.signals.map((sig, i) => (
+                      <li key={i}>{sig}</li>
+                    ))}
+                  </ul>
+                  <div className="text-xs">
+                    <span className="font-medium">Recommended actions:</span>
+                    <ul className="list-disc list-inside text-muted-foreground mt-1">
+                      {triage.recommendedActions.map((a, i) => (
+                        <li key={i}>{a}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="location">
